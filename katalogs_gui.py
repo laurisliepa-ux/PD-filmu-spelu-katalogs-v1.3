@@ -4,6 +4,8 @@ import json  # Importē JSON moduli datu saglabāšanai un nolasīšanai failā
 import os  # Importē OS moduli, lai pārbaudītu, vai fails eksistē
 
 FAILA_NOSAUKUMS = "katalogs.json"  # Definē faila nosaukumu, kurā glabāsies dati
+aktīvais_filtrs = "Visi"  # Mainīgais, kas atceras pašreiz izvēlēto filtra pogu
+redzamie_ieraksti = []  # Saraksts, kas glabā pašlaik ekrānā redzamos ierakstus (lai precīzi strādātu dzēšana/rediģēšana)
 
 # Izveido sākotnējo sarakstu, ko izmantot, ja datu fails vēl neeksistē
 sakuma_dati = [
@@ -35,11 +37,39 @@ katalogs = ieladet_datus()  # Ielādē datus mainīgajā 'katalogs'
 if not os.path.exists(FAILA_NOSAUKUMS) or os.path.getsize(FAILA_NOSAUKUMS) == 0:  # Pārbauda, vai fails jāizveido no jauna
     saglabat_datus()  # Izveido failu un saglabā tajā sākuma datus
 
-def atjaunot_sarakstu():  # Definē funkciju saraksta vizuālai atjaunošanai logā
+def mainit_filtru(jaunais_filtrs):  # Definē funkciju, kas maina aktīvo filtru un iekrāso izvēlēto pogu
+    global aktīvais_filtrs  # Atļauj mainīt globālo mainīgo 'aktīvais_filtrs'
+    aktīvais_filtrs = jaunais_filtrs  # Uzstāda jauno filtra nosaukumu
+    for nosaukums, poga in filtra_pogas.items():  # Iet cauri visām 4 filtra pogām
+        if nosaukums == jaunais_filtrs:  # Ja šī ir aktīvā poga
+            poga.config(bg="#3b82f6", fg="white")  # Iekrāso pogu zilu ar baltu tekstu
+        else:  # Pārējām neaktīvajām pogām
+            poga.config(bg="#e2e8f0", fg="#1e293b")  # Uzstāda gaiši pelēku krāsu
+    atjaunot_sarakstu()  # Atjauno redzamo sarakstu ar jauno filtru
+
+def atjaunot_sarakstu(event=None):  # Definē funkciju saraksta atjaunošanai, ņemot vērā meklēšanu un filtru
+    global redzamie_ieraksti  # Atļauj atjaunināt ekrānā redzamo ierakstu sarakstu
     saraksta_logs.delete(0, tk.END)  # Izdzēš visus esošos ierakstus no saraksta loga
-    for ieraksts in katalogs:  # Cikls, kas iet cauri katram ierakstam katalogā
+    redzamie_ieraksti = []  # Notīra palīgsarakstu
+    mekletais_teksts = ievade_meklesana.get().strip().lower()  # Nolasa meklēšanas laukā ierakstīto tekstu mazajiem burtiem
+
+    for ieraksts in katalogs:  # Cikls, kas pārbauda katru ierakstu katalogā
+        # 1. Pārbauda, vai ieraksts atbilst izvēlētajai filtra pogai
+        if aktīvais_filtrs == "Tikai filmas" and ieraksts["tips"] != "Filma":  # Ja filtrs ir filmas, bet šī ir spēle
+            continue  # Izlaiž šo ierakstu
+        if aktīvais_filtrs == "Tikai spēles" and ieraksts["tips"] != "Spēle":  # Ja filtrs ir spēles, bet šī ir filma
+            continue  # Izlaiž šo ierakstu
+        if aktīvais_filtrs == "Plānotie" and ieraksts["statuss"] != "Plānots":  # Ja filtrs ir plānotie, bet šis ir pabeigts
+            continue  # Izlaiž šo ierakstu
+
+        # 2. Pārbauda, vai meklētais teksts ir atrodams nosaukumā vai žanrā
+        if mekletais_teksts:  # Ja meklēšanas lauks nav tukšs
+            if mekletais_teksts not in ieraksts["nosaukums"].lower() and mekletais_teksts not in ieraksts["zanrs"].lower():  # Ja neatbilst ne nosaukumam, ne žanram
+                continue  # Izlaiž šo ierakstu
+
+        redzamie_ieraksti.append(ieraksts)  # Pievieno derīgo ierakstu redzamo ierakstu sarakstam
         teksts = f"{ieraksts['nosaukums']} ({ieraksts['tips']} | {ieraksts['zanrs']}) — {ieraksts['vertejums']}/10 [{ieraksts['statuss']}]"  # Noformē rindiņas tekstu
-        saraksta_logs.insert(tk.END, teksts)  # Ievieto noformēto tekstu saraksta loga beigās
+        saraksta_logs.insert(tk.END, teksts)  # Ievieto noformēto tekstu saraksta logā
 
 def pievienot_ierakstu():  # Definē funkciju jauna ieraksta pievienošanai
     n = ievade_nosaukums.get().strip()  # Nolasa nosaukumu un noņem liekās atstarpes
@@ -83,11 +113,11 @@ def dzest_ierakstu():  # Definē funkciju izvēlētā ieraksta dzēšanai
         messagebox.showwarning("Brīdinājums", "Vispirms uzspied uz filmas vai spēles sarakstā!")  # Brīdina, ja nekas nav izvēlēts
         return  # Pārtrauc funkcijas izpildi
 
-    indekss = izveletais[0]  # Paņem pirmo izvēlēto rindas numuru
-    nosaukums = katalogs[indekss]["nosaukums"]  # Atrod izvēlētā ieraksta nosaukumu paziņojumam
+    ieraksts = redzamie_ieraksti[izveletais[0]]  # Atrod īsto ierakstu no redzamo ierakstu saraksta
+    nosaukums = ieraksts["nosaukums"]  # Atrod izvēlētā ieraksta nosaukumu paziņojumam
 
     if messagebox.askyesno("Apstiprināt dzēšanu", f"Vai tiešām vēlies dzēst '{nosaukums}'?"):  # Prasa lietotājam apstiprinājumu
-        katalogs.pop(indekss)  # Izdzēš ierakstu no saraksta pēc tā indeksa
+        katalogs.remove(ieraksts)  # Izdzēš konkrēto ierakstu no galvenā kataloga saraksta
         saglabat_datus()  # Saglabā izmaiņas JSON failā
         atjaunot_sarakstu()  # Atjauno redzamo sarakstu logā
 
@@ -97,8 +127,7 @@ def rediget_ierakstu(event=None):  # Definē funkciju esoša ieraksta statusa un
         messagebox.showwarning("Brīdinājums", "Vispirms izvēlies ierakstu, kuru vēlies rediģēt!")  # Parāda brīdinājumu
         return  # Pārtrauc funkcijas izpildi
 
-    indekss = izveletais[0]  # Saglabā izvēlētā ieraksta indeksu
-    ieraksts = katalogs[indekss]  # Paņem pašu ieraksta vārdnīcu no saraksta
+    ieraksts = redzamie_ieraksti[izveletais[0]]  # Paņem īsto ieraksta vārdnīcu no redzamo ierakstu saraksta
 
     red_logs = tk.Toplevel(logs)  # Izveido nelielu uznirstošo logu rediģēšanai
     red_logs.title("Rediģēt ierakstu")  # Uzstāda uznirstošā loga virsrakstu
@@ -130,8 +159,8 @@ def rediget_ierakstu(event=None):  # Definē funkciju esoša ieraksta statusa un
             messagebox.showerror("Kļūda", "Vērtējumā jāievada vesels skaitlis!", parent=red_logs)  # Parāda kļūdu
             return  # Pārtrauc saglabāšanu
 
-        katalogs[indekss]["statuss"] = jauns_statuss_var.get()  # Atjauno statusu katalogā
-        katalogs[indekss]["vertejums"] = jauns_v  # Atjauno vērtējumu katalogā
+        ieraksts["statuss"] = jauns_statuss_var.get()  # Atjauno statusu tieši šajā ierakstā
+        ieraksts["vertejums"] = jauns_v  # Atjauno vērtējumu tieši šajā ierakstā
         saglabat_datus()  # Saglabā izmaiņas JSON failā
         atjaunot_sarakstu()  # Atjauno redzamo sarakstu galvenajā logā
         red_logs.destroy()  # Aizver rediģēšanas logu
@@ -141,14 +170,36 @@ def rediget_ierakstu(event=None):  # Definē funkciju esoša ieraksta statusa un
 # --- LOGA UN VIZUĀLĀ NOFORMĒJUMA IZVEIDE ---
 
 logs = tk.Tk()  # Izveido galveno programmas logu
-logs.title("Filmu un spēļu katalogs v1.1")  # Uzstāda loga virsrakstu
-logs.geometry("540x640")  # Uzstāda loga izmēru, lai pilnībā ietilptu arī apakšējā poga
+logs.title("Filmu un spēļu katalogs v1.2")  # Uzstāda loga virsrakstu
+logs.geometry("540x710")  # Uzstāda loga izmēru, lai ietilptu arī meklēšanas un filtra rīki
 logs.configure(bg="#f0f4f8")  # Uzstāda gaiši zilganpelēku fona krāsu logam
 logs.resizable(False, False)  # Aizliedz mainīt loga izmēru, lai nesabojātu izkārtojumu
 
 virsraksts = tk.Label(logs, text="🎬 Mans filmu un spēļu katalogs", font=("Segoe UI", 16, "bold"), bg="#f0f4f8", fg="#1e293b")  # Izveido galveno virsrakstu
-virsraksts.pack(pady=(15, 10))  # Novieto virsrakstu logā ar atstarpēm augšā un apakšā
+virsraksts.pack(pady=(15, 8))  # Novieto virsrakstu logā
 
+# Meklēšanas josla
+meklesanas_ramis = tk.Frame(logs, bg="#f0f4f8")  # Izveido rāmi meklēšanas laukam
+meklesanas_ramis.pack(pady=(0, 8), padx=20, fill="x")  # Novieto meklēšanas rāmi logā
+
+tk.Label(meklesanas_ramis, text="🔍 Meklēt:", font=("Segoe UI", 10, "bold"), bg="#f0f4f8", fg="#334155").pack(side=tk.LEFT, padx=(0, 8))  # Uzraksts "Meklēt:"
+ievade_meklesana = tk.Entry(meklesanas_ramis, font=("Segoe UI", 10), bg="#ffffff", relief=tk.SOLID, bd=1)  # Izveido meklēšanas ievades lauku
+ievade_meklesana.pack(side=tk.LEFT, fill="x", expand=True, ipady=3)  # Izstiepj meklēšanas lauku pa visu platumu
+ievade_meklesana.bind("<KeyRelease>", atjaunot_sarakstu)  # Katru reizi, kad atlaiž taustiņu, saraksts automātiski atjaunojas
+
+# Filtra pogas virs saraksta
+filtru_ramis = tk.Frame(logs, bg="#f0f4f8")  # Izveido rāmi filtra pogām
+filtru_ramis.pack(pady=(0, 8))  # Novieto filtru rāmi virs saraksta
+
+filtra_pogas = {}  # Vārdnīca, kurā glabāsies visas 4 pogas ērtai krāsu maiņai
+for nosaukums in ["Visi", "Tikai filmas", "Tikai spēles", "Plānotie"]:  # Cikls izveido visas 4 pogas
+    poga = tk.Button(filtru_ramis, text=nosaukums, command=lambda n=nosaukums: mainit_filtru(n), font=("Segoe UI", 9, "bold"), bg="#e2e8f0", fg="#1e293b", relief=tk.FLAT, padx=12, pady=4, cursor="hand2")  # Izveido filtra pogu
+    poga.pack(side=tk.LEFT, padx=4)  # Novieto pogas vienu otrai blakus
+    filtra_pogas[nosaukums] = poga  # Saglabā pogu vārdnīcā
+
+filtra_pogas["Visi"].config(bg="#3b82f6", fg="white")  # Sākumā iekrāso pogu "Visi" kā aktīvu
+
+# Saraksta logs un ritjosla
 saraksta_ramis = tk.Frame(logs, bg="#f0f4f8")  # Izveido rāmi sarakstam un tā ritjoslai
 saraksta_ramis.pack(pady=5, padx=20)  # Novieto rāmi logā
 
@@ -160,6 +211,7 @@ saraksta_logs.pack(side=tk.LEFT)  # Novieto saraksta logu rāmja kreisajā pusē
 saraksta_logs.bind("<Double-Button-1>", rediget_ierakstu)  # Piesaista peles dubultklikšķi rediģēšanas funkcijai
 ritjosla.config(command=saraksta_logs.yview)  # Savieno ritjoslas kustību ar saraksta ritināšanu
 
+# Rediģēšanas un dzēšanas pogas
 pogu_ramis = tk.Frame(logs, bg="#f0f4f8")  # Izveido rāmi, lai rediģēšanas un dzēšanas pogas stāvētu blakus
 pogu_ramis.pack(pady=(5, 15))  # Novieto pogu rāmi zem saraksta
 
@@ -169,6 +221,7 @@ poga_rediget.pack(side=tk.LEFT, padx=5)  # Novieto rediģēšanas pogu kreisajā
 poga_dzest = tk.Button(pogu_ramis, text="🗑️ Dzēst izvēlēto", command=dzest_ierakstu, font=("Segoe UI", 10, "bold"), bg="#ef4444", fg="white", activebackground="#dc2626", relief=tk.FLAT, padx=12, pady=4, cursor="hand2")  # Izveido sarkanu dzēšanas pogu
 poga_dzest.pack(side=tk.LEFT, padx=5)  # Novieto dzēšanas pogu labajā pusē
 
+# Jauna ieraksta pievienošanas forma
 ievades_ramis = tk.LabelFrame(logs, text=" Pievienot jaunu ierakstu ", font=("Segoe UI", 11, "bold"), bg="#ffffff", fg="#334155", padx=20, pady=15)  # Izveido baltu rāmi ar virsrakstu ievades laukiem
 ievades_ramis.pack(padx=20, fill="x")  # Novieto ievades rāmi logā un izstiepj pa visu platumu
 
