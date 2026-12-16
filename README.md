@@ -23,3 +23,6 @@
 - **Funkiciju izveide**
 - **Savu ideju pilnveidošana**
 ## Licence
+- **Izmantoju GNU licenzi,jo saglabāju pirmkodu atvērtu**
+- **Jebkurš var izmantot un reģidēt ja saglabā pirmkodu redzamu**
+- **Neprasa nevienus personas datus**
