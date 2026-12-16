@@ -91,10 +91,57 @@ def dzest_ierakstu():  # Definē funkciju izvēlētā ieraksta dzēšanai
         saglabat_datus()  # Saglabā izmaiņas JSON failā
         atjaunot_sarakstu()  # Atjauno redzamo sarakstu logā
 
+def rediget_ierakstu(event=None):  # Definē funkciju esoša ieraksta statusa un vērtējuma rediģēšanai
+    izveletais = saraksta_logs.curselection()  # Iegūst sarakstā izvēlētās rindas indeksu
+    if not izveletais:  # Pārbauda, vai kaut kas ir ieklikšķināts
+        messagebox.showwarning("Brīdinājums", "Vispirms izvēlies ierakstu, kuru vēlies rediģēt!")  # Parāda brīdinājumu
+        return  # Pārtrauc funkcijas izpildi
+
+    indekss = izveletais[0]  # Saglabā izvēlētā ieraksta indeksu
+    ieraksts = katalogs[indekss]  # Paņem pašu ieraksta vārdnīcu no saraksta
+
+    red_logs = tk.Toplevel(logs)  # Izveido nelielu uznirstošo logu rediģēšanai
+    red_logs.title("Rediģēt ierakstu")  # Uzstāda uznirstošā loga virsrakstu
+    red_logs.geometry("320x230")  # Uzstāda loga izmēru
+    red_logs.configure(bg="#ffffff")  # Uzstāda baltu fona krāsu
+    red_logs.resizable(False, False)  # Aizliedz mainīt izmēru
+    red_logs.grab_set()  # Bloķē klikšķus galvenajā logā, kamēr rediģēšanas logs ir atvērts
+
+    tk.Label(red_logs, text=ieraksts["nosaukums"], font=("Segoe UI", 12, "bold"), bg="#ffffff", fg="#1e293b").pack(pady=(15, 10))  # Parāda rediģējamā ieraksta nosaukumu
+
+    tk.Label(red_logs, text="Jaunais statuss:", font=("Segoe UI", 10), bg="#ffffff", fg="#334155").pack()  # Uzraksts statusam
+    jauns_statuss_var = tk.StringVar(value=ieraksts["statuss"])  # Mainīgais ar pašreizējo ieraksta statusu
+    izvelne = tk.OptionMenu(red_logs, jauns_statuss_var, "Plānots", "Pabeigts")  # Nolaižamā izvēlne statusam
+    izvelne.config(width=18, font=("Segoe UI", 10), bg="#f8fafc", relief=tk.SOLID, bd=1, highlightthickness=0)  # Noformē izvēlni
+    izvelne.pack(pady=5)  # Novieto izvēlni logā
+
+    tk.Label(red_logs, text="Jaunais vērtējums (0-10):", font=("Segoe UI", 10), bg="#ffffff", fg="#334155").pack()  # Uzraksts vērtējumam
+    jauns_vert_ievade = tk.Entry(red_logs, width=22, font=("Segoe UI", 10), bg="#f8fafc", relief=tk.SOLID, bd=1, justify="center")  # Ievades lauks vērtējumam
+    jauns_vert_ievade.insert(0, str(ieraksts["vertejums"]))  # Ieraksta laukā pašreizējo vērtējumu
+    jauns_vert_ievade.pack(pady=5)  # Novieto ievades lauku logā
+
+    def saglabat_izmainas():  # Iekšējā funkcija izmaiņu saglabāšanai
+        try:  # Pārbauda, vai jaunais vērtējums ir derīgs skaitlis
+            jauns_v = int(jauns_vert_ievade.get())  # Pārvērš tekstu par veselu skaitli
+            if jauns_v < 0 or jauns_v > 10:  # Pārbauda robežas no 0 līdz 10
+                messagebox.showerror("Kļūda", "Vērtējumam jābūt no 0 līdz 10!", parent=red_logs)  # Parāda kļūdu virs rediģēšanas loga
+                return  # Pārtrauc saglabāšanu
+        except ValueError:  # Ja ievadīti burti vai tukšums
+            messagebox.showerror("Kļūda", "Vērtējumā jāievada vesels skaitlis!", parent=red_logs)  # Parāda kļūdu
+            return  # Pārtrauc saglabāšanu
+
+        katalogs[indekss]["statuss"] = jauns_statuss_var.get()  # Atjauno statusu katalogā
+        katalogs[indekss]["vertejums"] = jauns_v  # Atjauno vērtējumu katalogā
+        saglabat_datus()  # Saglabā izmaiņas JSON failā
+        atjaunot_sarakstu()  # Atjauno redzamo sarakstu galvenajā logā
+        red_logs.destroy()  # Aizver rediģēšanas logu
+
+    tk.Button(red_logs, text="💾 Saglabāt izmaiņas", command=saglabat_izmainas, font=("Segoe UI", 10, "bold"), bg="#3b82f6", fg="white", activebackground="#2563eb", relief=tk.FLAT, padx=15, pady=5, cursor="hand2").pack(pady=12)  # Saglabāšanas poga
+
 # --- LOGA UN VIZUĀLĀ NOFORMĒJUMA IZVEIDE ---
 
 logs = tk.Tk()  # Izveido galveno programmas logu
-logs.title("Filmu un spēļu katalogs v1.0")  # Uzstāda loga virsrakstu
+logs.title("Filmu un spēļu katalogs v1.1")  # Uzstāda loga virsrakstu
 logs.geometry("540x640")  # Uzstāda loga izmēru, lai pilnībā ietilptu arī apakšējā poga
 logs.configure(bg="#f0f4f8")  # Uzstāda gaiši zilganpelēku fona krāsu logam
 logs.resizable(False, False)  # Aizliedz mainīt loga izmēru, lai nesabojātu izkārtojumu
@@ -110,10 +157,17 @@ ritjosla.pack(side=tk.RIGHT, fill=tk.Y)  # Novieto ritjoslu rāmja labajā pusē
 
 saraksta_logs = tk.Listbox(saraksta_ramis, width=62, height=10, font=("Segoe UI", 10), bg="#ffffff", fg="#0f172a", selectbackground="#3b82f6", yscrollcommand=ritjosla.set)  # Izveido saraksta logu un piesaista ritjoslu
 saraksta_logs.pack(side=tk.LEFT)  # Novieto saraksta logu rāmja kreisajā pusē
+saraksta_logs.bind("<Double-Button-1>", rediget_ierakstu)  # Piesaista peles dubultklikšķi rediģēšanas funkcijai
 ritjosla.config(command=saraksta_logs.yview)  # Savieno ritjoslas kustību ar saraksta ritināšanu
 
-poga_dzest = tk.Button(logs, text="🗑️ Dzēst izvēlēto", command=dzest_ierakstu, font=("Segoe UI", 10, "bold"), bg="#ef4444", fg="white", activebackground="#dc2626", relief=tk.FLAT, padx=12, pady=4, cursor="hand2")  # Izveido sarkanu dzēšanas pogu
-poga_dzest.pack(pady=(5, 15))  # Novieto dzēšanas pogu zem saraksta
+pogu_ramis = tk.Frame(logs, bg="#f0f4f8")  # Izveido rāmi, lai rediģēšanas un dzēšanas pogas stāvētu blakus
+pogu_ramis.pack(pady=(5, 15))  # Novieto pogu rāmi zem saraksta
+
+poga_rediget = tk.Button(pogu_ramis, text="✏️ Rediģēt izvēlēto", command=rediget_ierakstu, font=("Segoe UI", 10, "bold"), bg="#3b82f6", fg="white", activebackground="#2563eb", relief=tk.FLAT, padx=12, pady=4, cursor="hand2")  # Izveido zilu rediģēšanas pogu
+poga_rediget.pack(side=tk.LEFT, padx=5)  # Novieto rediģēšanas pogu kreisajā pusē
+
+poga_dzest = tk.Button(pogu_ramis, text="🗑️ Dzēst izvēlēto", command=dzest_ierakstu, font=("Segoe UI", 10, "bold"), bg="#ef4444", fg="white", activebackground="#dc2626", relief=tk.FLAT, padx=12, pady=4, cursor="hand2")  # Izveido sarkanu dzēšanas pogu
+poga_dzest.pack(side=tk.LEFT, padx=5)  # Novieto dzēšanas pogu labajā pusē
 
 ievades_ramis = tk.LabelFrame(logs, text=" Pievienot jaunu ierakstu ", font=("Segoe UI", 11, "bold"), bg="#ffffff", fg="#334155", padx=20, pady=15)  # Izveido baltu rāmi ar virsrakstu ievades laukiem
 ievades_ramis.pack(padx=20, fill="x")  # Novieto ievades rāmi logā un izstiepj pa visu platumu
