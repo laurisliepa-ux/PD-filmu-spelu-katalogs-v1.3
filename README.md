@@ -1,7 +1,7 @@
 # Filmu un spēļu katalogs (v1.3)
 
-Vienkārša Python programma filmu un datorspēļu pierakstīšanai.
-Galvenā repozitorija
+- **Vienkārša Python programma filmu un datorspēļu pierakstīšanai.**
+- **Galvenā repozitorija****
 
 ## Autors un variants
 - **Autors: Lauris Liepa 11.i**
@@ -14,10 +14,12 @@ Galvenā repozitorija
 - **Filtrēt un meklēt filmu/spēli**
 
 ## Kā palaist?
-TODO: pievieno īsu lietotāja ceļvedi.
+- **Lejupielādē jaunāko commit**
+- **Pārliecinies ka tev ir pythons uzinstalēts**
+- **Ja nav uzinstalē python**
+- **Palaid Katalogs_gui.py**
 
 ## MI rīku izmantošana
-TODO: norādi, kam izmantoji MI rīkus projekta gaitā.
-
+- **Funkiciju izveide**
+- **Savu ideju pilnveidošana**
 ## Licence
-Nav norādīta.
