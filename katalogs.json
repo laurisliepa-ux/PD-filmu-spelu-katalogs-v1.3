@@ -33,5 +33,12 @@
         "zanrs": "melodrāma",
         "vertejums": 0,
         "statuss": "Plānots"
+    },
+    {
+        "nosaukums": "Hearts of Iron IV",
+        "tips": "Spēle",
+        "zanrs": "Stratēģiju",
+        "vertejums": 10,
+        "statuss": "Pabeigts"
     }
 ]
