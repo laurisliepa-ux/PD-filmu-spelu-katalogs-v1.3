@@ -5,7 +5,30 @@ import os  # Importē OS moduli, lai pārbaudītu, vai fails eksistē
 
 FAILA_NOSAUKUMS = "katalogs.json"  # Definē faila nosaukumu, kurā glabāsies dati
 aktīvais_filtrs = "Visi"  # Mainīgais, kas atceras pašreiz izvēlēto filtra pogu
-redzamie_ieraksti = []  # Saraksts, kas glabā pašlaik ekrānā redzamos ierakstus (lai precīzi strādātu dzēšana/rediģēšana)
+redzamie_ieraksti = []  # Saraksts, kas glabā pašlaik ekrānā redzamos ierakstus
+tumsais_rezims = False  # Mainīgais, kas atceras, vai šobrīd ir ieslēgts tumšais režīms
+
+# Definē krāsu paletes gaišajam un tumšajam režīmam
+KRASAS = {
+    "gaisais": {
+        "fons": "#f0f4f8",        # Galvenais fons
+        "kaste": "#ffffff",       # Saraksta un ievades rāmja fons
+        "ievade": "#f8fafc",      # Ievades lauku fons
+        "teksts": "#1e293b",      # Galvenais teksta tonis
+        "teksts_2": "#334155",    # Sekundārais teksta tonis
+        "neaktiva": "#e2e8f0",    # Neaktīvo filtra pogu fons
+        "akcents": "#3b82f6"      # Aktīvo pogu un izvēles krāsa
+    },
+    "tumsais": {
+        "fons": "#0f172a",        # Tumši zilganmelns galvenais fons
+        "kaste": "#1e293b",       # Tumšs saraksta un ievades rāmja fons
+        "ievade": "#334155",      # Tumšs ievades lauku fons
+        "teksts": "#f8fafc",      # Gaišs galvenais teksts
+        "teksts_2": "#cbd5e1",    # Gaiši pelēks sekundārais teksts
+        "neaktiva": "#334155",    # Neaktīvo filtra pogu fons tumšajā režīmā
+        "akcents": "#2563eb"      # Aktīvo pogu krāsa
+    }
+}
 
 # Izveido sākotnējo sarakstu, ko izmantot, ja datu fails vēl neeksistē
 sakuma_dati = [
@@ -37,14 +60,56 @@ katalogs = ieladet_datus()  # Ielādē datus mainīgajā 'katalogs'
 if not os.path.exists(FAILA_NOSAUKUMS) or os.path.getsize(FAILA_NOSAUKUMS) == 0:  # Pārbauda, vai fails jāizveido no jauna
     saglabat_datus()  # Izveido failu un saglabā tajā sākuma datus
 
+def parslegt_rezimu():  # Definē funkciju gaišā un tumšā režīma pārslēgšanai
+    global tumsais_rezims  # Atļauj mainīt globālo režīma stāvokli
+    tumsais_rezims = not tumsais_rezims  # Apgriež vērtību uz pretējo (True <-> False)
+    k = KRASAS["tumsais"] if tumsais_rezims else KRASAS["gaisais"]  # Izvēlas atbilstošo krāsu paleti
+
+    # Atjauno pārslēgšanas pogas tekstu un krāsas
+    poga_rezims.config(text="☀️ Gaišais" if tumsais_rezims else "🌙 Tumšais", bg=k["neaktiva"], fg=k["teksts"])
+
+    # Atjauno galvenā loga un rāmju krāsas
+    logs.configure(bg=k["fons"])
+    augsejais_ramis.configure(bg=k["fons"])
+    virsraksts.configure(bg=k["fons"], fg=k["teksts"])
+    meklesanas_ramis.configure(bg=k["fons"])
+    meklet_uzraksts.configure(bg=k["fons"], fg=k["teksts_2"])
+    filtru_ramis.configure(bg=k["fons"])
+    saraksta_ramis.configure(bg=k["fons"])
+    pogu_ramis.configure(bg=k["fons"])
+
+    # Atjauno meklēšanas lauka un saraksta krāsas
+    ievade_meklesana.configure(bg=k["kaste"], fg=k["teksts"], insertbackground=k["teksts"])
+    saraksta_logs.configure(bg=k["kaste"], fg=k["teksts"], selectbackground=k["akcents"])
+
+    # Atjauno filtra pogu krāsas
+    for nosaukums, poga in filtra_pogas.items():
+        if nosaukums == aktīvais_filtrs:
+            poga.config(bg=k["akcents"], fg="white")
+        else:
+            poga.config(bg=k["neaktiva"], fg=k["teksts"])
+
+    # Atjauno ievades rāmja un visu lauku krāsas
+    ievades_ramis.configure(bg=k["kaste"], fg=k["teksts_2"])
+    for uzraksts in ievades_uzraksti:
+        uzraksts.configure(bg=k["kaste"], fg=k["teksts_2"])
+
+    for lauks in [ievade_nosaukums, ievade_zanrs, ievade_vertejums]:
+        lauks.configure(bg=k["ievade"], fg=k["teksts"], insertbackground=k["teksts"])
+
+    for izvelne in [izvelne_tips, izvelne_statuss]:
+        izvelne.configure(bg=k["ievade"], fg=k["teksts"], activebackground=k["neaktiva"], activeforeground=k["teksts"])
+        izvelne["menu"].configure(bg=k["kaste"], fg=k["teksts"])
+
 def mainit_filtru(jaunais_filtrs):  # Definē funkciju, kas maina aktīvo filtru un iekrāso izvēlēto pogu
     global aktīvais_filtrs  # Atļauj mainīt globālo mainīgo 'aktīvais_filtrs'
     aktīvais_filtrs = jaunais_filtrs  # Uzstāda jauno filtra nosaukumu
+    k = KRASAS["tumsais"] if tumsais_rezims else KRASAS["gaisais"]  # Paņem aktīvā režīma krāsas
     for nosaukums, poga in filtra_pogas.items():  # Iet cauri visām 4 filtra pogām
         if nosaukums == jaunais_filtrs:  # Ja šī ir aktīvā poga
-            poga.config(bg="#3b82f6", fg="white")  # Iekrāso pogu zilu ar baltu tekstu
+            poga.config(bg=k["akcents"], fg="white")  # Iekrāso pogu zilu ar baltu tekstu
         else:  # Pārējām neaktīvajām pogām
-            poga.config(bg="#e2e8f0", fg="#1e293b")  # Uzstāda gaiši pelēku krāsu
+            poga.config(bg=k["neaktiva"], fg=k["teksts"])  # Uzstāda neaktīvo krāsu
     atjaunot_sarakstu()  # Atjauno redzamo sarakstu ar jauno filtru
 
 def atjaunot_sarakstu(event=None):  # Definē funkciju saraksta atjaunošanai, ņemot vērā meklēšanu un filtru
@@ -54,18 +119,16 @@ def atjaunot_sarakstu(event=None):  # Definē funkciju saraksta atjaunošanai, �
     mekletais_teksts = ievade_meklesana.get().strip().lower()  # Nolasa meklēšanas laukā ierakstīto tekstu mazajiem burtiem
 
     for ieraksts in katalogs:  # Cikls, kas pārbauda katru ierakstu katalogā
-        # 1. Pārbauda, vai ieraksts atbilst izvēlētajai filtra pogai
-        if aktīvais_filtrs == "Tikai filmas" and ieraksts["tips"] != "Filma":  # Ja filtrs ir filmas, bet šī ir spēle
-            continue  # Izlaiž šo ierakstu
-        if aktīvais_filtrs == "Tikai spēles" and ieraksts["tips"] != "Spēle":  # Ja filtrs ir spēles, bet šī ir filma
-            continue  # Izlaiž šo ierakstu
-        if aktīvais_filtrs == "Plānotie" and ieraksts["statuss"] != "Plānots":  # Ja filtrs ir plānotie, bet šis ir pabeigts
-            continue  # Izlaiž šo ierakstu
+        if aktīvais_filtrs == "Tikai filmas" and ieraksts["tips"] != "Filma":  # Pārbauda filmu filtru
+            continue
+        if aktīvais_filtrs == "Tikai spēles" and ieraksts["tips"] != "Spēle":  # Pārbauda spēļu filtru
+            continue
+        if aktīvais_filtrs == "Plānotie" and ieraksts["statuss"] != "Plānots":  # Pārbauda plānoto filtru
+            continue
 
-        # 2. Pārbauda, vai meklētais teksts ir atrodams nosaukumā vai žanrā
         if mekletais_teksts:  # Ja meklēšanas lauks nav tukšs
-            if mekletais_teksts not in ieraksts["nosaukums"].lower() and mekletais_teksts not in ieraksts["zanrs"].lower():  # Ja neatbilst ne nosaukumam, ne žanram
-                continue  # Izlaiž šo ierakstu
+            if mekletais_teksts not in ieraksts["nosaukums"].lower() and mekletais_teksts not in ieraksts["zanrs"].lower():
+                continue  # Izlaiž, ja nesakrīt ar nosaukumu vai žanru
 
         redzamie_ieraksti.append(ieraksts)  # Pievieno derīgo ierakstu redzamo ierakstu sarakstam
         teksts = f"{ieraksts['nosaukums']} ({ieraksts['tips']} | {ieraksts['zanrs']}) — {ieraksts['vertejums']}/10 [{ieraksts['statuss']}]"  # Noformē rindiņas tekstu
@@ -128,24 +191,26 @@ def rediget_ierakstu(event=None):  # Definē funkciju esoša ieraksta statusa un
         return  # Pārtrauc funkcijas izpildi
 
     ieraksts = redzamie_ieraksti[izveletais[0]]  # Paņem īsto ieraksta vārdnīcu no redzamo ierakstu saraksta
+    k = KRASAS["tumsais"] if tumsais_rezims else KRASAS["gaisais"]  # Pielāgo uznirstošā loga krāsas aktīvajam režīmam
 
     red_logs = tk.Toplevel(logs)  # Izveido nelielu uznirstošo logu rediģēšanai
     red_logs.title("Rediģēt ierakstu")  # Uzstāda uznirstošā loga virsrakstu
     red_logs.geometry("320x230")  # Uzstāda loga izmēru
-    red_logs.configure(bg="#ffffff")  # Uzstāda baltu fona krāsu
+    red_logs.configure(bg=k["kaste"])  # Uzstāda fona krāsu atbilstoši režīmam
     red_logs.resizable(False, False)  # Aizliedz mainīt izmēru
     red_logs.grab_set()  # Bloķē klikšķus galvenajā logā, kamēr rediģēšanas logs ir atvērts
 
-    tk.Label(red_logs, text=ieraksts["nosaukums"], font=("Segoe UI", 12, "bold"), bg="#ffffff", fg="#1e293b").pack(pady=(15, 10))  # Parāda rediģējamā ieraksta nosaukumu
+    tk.Label(red_logs, text=ieraksts["nosaukums"], font=("Segoe UI", 12, "bold"), bg=k["kaste"], fg=k["teksts"]).pack(pady=(15, 10))  # Parāda nosaukumu
 
-    tk.Label(red_logs, text="Jaunais statuss:", font=("Segoe UI", 10), bg="#ffffff", fg="#334155").pack()  # Uzraksts statusam
+    tk.Label(red_logs, text="Jaunais statuss:", font=("Segoe UI", 10), bg=k["kaste"], fg=k["teksts_2"]).pack()  # Uzraksts statusam
     jauns_statuss_var = tk.StringVar(value=ieraksts["statuss"])  # Mainīgais ar pašreizējo ieraksta statusu
     izvelne = tk.OptionMenu(red_logs, jauns_statuss_var, "Plānots", "Pabeigts")  # Nolaižamā izvēlne statusam
-    izvelne.config(width=18, font=("Segoe UI", 10), bg="#f8fafc", relief=tk.SOLID, bd=1, highlightthickness=0)  # Noformē izvēlni
+    izvelne.config(width=18, font=("Segoe UI", 10), bg=k["ievade"], fg=k["teksts"], relief=tk.SOLID, bd=1, highlightthickness=0)  # Noformē izvēlni
+    izvelne["menu"].configure(bg=k["kaste"], fg=k["teksts"])  # Nokrāso izvēlnes sarakstu
     izvelne.pack(pady=5)  # Novieto izvēlni logā
 
-    tk.Label(red_logs, text="Jaunais vērtējums (0-10):", font=("Segoe UI", 10), bg="#ffffff", fg="#334155").pack()  # Uzraksts vērtējumam
-    jauns_vert_ievade = tk.Entry(red_logs, width=22, font=("Segoe UI", 10), bg="#f8fafc", relief=tk.SOLID, bd=1, justify="center")  # Ievades lauks vērtējumam
+    tk.Label(red_logs, text="Jaunais vērtējums (0-10):", font=("Segoe UI", 10), bg=k["kaste"], fg=k["teksts_2"]).pack()  # Uzraksts vērtējumam
+    jauns_vert_ievade = tk.Entry(red_logs, width=22, font=("Segoe UI", 10), bg=k["ievade"], fg=k["teksts"], insertbackground=k["teksts"], relief=tk.SOLID, bd=1, justify="center")  # Ievades lauks vērtējumam
     jauns_vert_ievade.insert(0, str(ieraksts["vertejums"]))  # Ieraksta laukā pašreizējo vērtējumu
     jauns_vert_ievade.pack(pady=5)  # Novieto ievades lauku logā
 
@@ -165,24 +230,32 @@ def rediget_ierakstu(event=None):  # Definē funkciju esoša ieraksta statusa un
         atjaunot_sarakstu()  # Atjauno redzamo sarakstu galvenajā logā
         red_logs.destroy()  # Aizver rediģēšanas logu
 
-    tk.Button(red_logs, text="💾 Saglabāt izmaiņas", command=saglabat_izmainas, font=("Segoe UI", 10, "bold"), bg="#3b82f6", fg="white", activebackground="#2563eb", relief=tk.FLAT, padx=15, pady=5, cursor="hand2").pack(pady=12)  # Saglabāšanas poga
+    tk.Button(red_logs, text="💾 Saglabāt izmaiņas", command=saglabat_izmainas, font=("Segoe UI", 10, "bold"), bg=k["akcents"], fg="white", activebackground="#1d4ed8", relief=tk.FLAT, padx=15, pady=5, cursor="hand2").pack(pady=12)  # Saglabāšanas poga
 
 # --- LOGA UN VIZUĀLĀ NOFORMĒJUMA IZVEIDE ---
 
 logs = tk.Tk()  # Izveido galveno programmas logu
-logs.title("Filmu un spēļu katalogs v1.2")  # Uzstāda loga virsrakstu
-logs.geometry("540x710")  # Uzstāda loga izmēru, lai ietilptu arī meklēšanas un filtra rīki
-logs.configure(bg="#f0f4f8")  # Uzstāda gaiši zilganpelēku fona krāsu logam
-logs.resizable(False, False)  # Aizliedz mainīt loga izmēru, lai nesabojātu izkārtojumu
+logs.title("Filmu un spēļu katalogs v1.3")  # Uzstāda loga virsrakstu
+logs.geometry("540x710")  # Uzstāda loga izmēru
+logs.configure(bg="#f0f4f8")  # Uzstāda sākotnējo gaišo fona krāsu logam
+logs.resizable(False, False)  # Aizliedz mainīt loga izmēru
 
-virsraksts = tk.Label(logs, text="🎬 Mans filmu un spēļu katalogs", font=("Segoe UI", 16, "bold"), bg="#f0f4f8", fg="#1e293b")  # Izveido galveno virsrakstu
-virsraksts.pack(pady=(15, 8))  # Novieto virsrakstu logā
+# Augšējais rāmis virsrakstam un Tumšā režīma pogai stūrī
+augsejais_ramis = tk.Frame(logs, bg="#f0f4f8")  # Rāmis virsrakstam un režīma slēdzim
+augsejais_ramis.pack(pady=(12, 8), padx=20, fill="x")  # Novieto augšpusē pa visu platumu
+
+virsraksts = tk.Label(augsejais_ramis, text="🎬 Mans katalogs", font=("Segoe UI", 16, "bold"), bg="#f0f4f8", fg="#1e293b")  # Galvenais virsraksts
+virsraksts.pack(side=tk.LEFT)  # Novieto kreisajā pusē
+
+poga_rezims = tk.Button(augsejais_ramis, text="🌙 Tumšais", command=parslegt_rezimu, font=("Segoe UI", 9, "bold"), bg="#e2e8f0", fg="#1e293b", relief=tk.FLAT, padx=10, pady=4, cursor="hand2")  # Poga stūrī režīma maiņai
+poga_rezims.pack(side=tk.RIGHT)  # Novieto labajā stūrī
 
 # Meklēšanas josla
 meklesanas_ramis = tk.Frame(logs, bg="#f0f4f8")  # Izveido rāmi meklēšanas laukam
 meklesanas_ramis.pack(pady=(0, 8), padx=20, fill="x")  # Novieto meklēšanas rāmi logā
 
-tk.Label(meklesanas_ramis, text="🔍 Meklēt:", font=("Segoe UI", 10, "bold"), bg="#f0f4f8", fg="#334155").pack(side=tk.LEFT, padx=(0, 8))  # Uzraksts "Meklēt:"
+meklet_uzraksts = tk.Label(meklesanas_ramis, text="🔍 Meklēt:", font=("Segoe UI", 10, "bold"), bg="#f0f4f8", fg="#334155")  # Uzraksts "Meklēt:"
+meklet_uzraksts.pack(side=tk.LEFT, padx=(0, 8))  # Novieto kreisajā pusē
 ievade_meklesana = tk.Entry(meklesanas_ramis, font=("Segoe UI", 10), bg="#ffffff", relief=tk.SOLID, bd=1)  # Izveido meklēšanas ievades lauku
 ievade_meklesana.pack(side=tk.LEFT, fill="x", expand=True, ipady=3)  # Izstiepj meklēšanas lauku pa visu platumu
 ievade_meklesana.bind("<KeyRelease>", atjaunot_sarakstu)  # Katru reizi, kad atlaiž taustiņu, saraksts automātiski atjaunojas
@@ -225,29 +298,41 @@ poga_dzest.pack(side=tk.LEFT, padx=5)  # Novieto dzēšanas pogu labajā pusē
 ievades_ramis = tk.LabelFrame(logs, text=" Pievienot jaunu ierakstu ", font=("Segoe UI", 11, "bold"), bg="#ffffff", fg="#334155", padx=20, pady=15)  # Izveido baltu rāmi ar virsrakstu ievades laukiem
 ievades_ramis.pack(padx=20, fill="x")  # Novieto ievades rāmi logā un izstiepj pa visu platumu
 
-tk.Label(ievades_ramis, text="Nosaukums:", font=("Segoe UI", 10), bg="#ffffff", fg="#334155").grid(row=0, column=0, sticky="w", pady=5)  # Izveido uzrakstu "Nosaukums:" 0. rindā
-ievade_nosaukums = tk.Entry(ievades_ramis, width=32, font=("Segoe UI", 10), bg="#f8fafc", relief=tk.SOLID, bd=1)  # Izveido ievades lauku nosaukumam
-ievade_nosaukums.grid(row=0, column=1, pady=5, padx=(10, 0))  # Novieto nosaukuma lauku blakus uzrakstam
+ievades_uzraksti = []  # Saraksts visiem formas uzrakstiem, lai tumšajā režīmā tiem visiem reizē nomainītu krāsu
 
-tk.Label(ievades_ramis, text="Tips:", font=("Segoe UI", 10), bg="#ffffff", fg="#334155").grid(row=1, column=0, sticky="w", pady=5)  # Izveido uzrakstu "Tips:" 1. rindā
-tips_var = tk.StringVar(value="Filma")  # Izveido mainīgo tipa izvēlnei ar sākuma vērtību "Filma"
-izvelne_tips = tk.OptionMenu(ievades_ramis, tips_var, "Filma", "Spēle")  # Izveido nolaižamo izvēlni (OptionMenu) tipam
-izvelne_tips.config(width=27, font=("Segoe UI", 10), bg="#f8fafc", relief=tk.SOLID, bd=1, highlightthickness=0)  # Noformē tipa izvēlnes izskatu
-izvelne_tips.grid(row=1, column=1, pady=5, padx=(10, 0), sticky="w")  # Novieto tipa izvēlni 1. rindā
+u0 = tk.Label(ievades_ramis, text="Nosaukums:", font=("Segoe UI", 10), bg="#ffffff", fg="#334155")
+u0.grid(row=0, column=0, sticky="w", pady=5)
+ievades_uzraksti.append(u0)
+ievade_nosaukums = tk.Entry(ievades_ramis, width=32, font=("Segoe UI", 10), bg="#f8fafc", relief=tk.SOLID, bd=1)
+ievade_nosaukums.grid(row=0, column=1, pady=5, padx=(10, 0))
 
-tk.Label(ievades_ramis, text="Žanrs:", font=("Segoe UI", 10), bg="#ffffff", fg="#334155").grid(row=2, column=0, sticky="w", pady=5)  # Izveido uzrakstu "Žanrs:" 2. rindā
-ievade_zanrs = tk.Entry(ievades_ramis, width=32, font=("Segoe UI", 10), bg="#f8fafc", relief=tk.SOLID, bd=1)  # Izveido ievades lauku žanram
-ievade_zanrs.grid(row=2, column=1, pady=5, padx=(10, 0))  # Novieto žanra lauku 2. rindā
+u1 = tk.Label(ievades_ramis, text="Tips:", font=("Segoe UI", 10), bg="#ffffff", fg="#334155")
+u1.grid(row=1, column=0, sticky="w", pady=5)
+ievades_uzraksti.append(u1)
+tips_var = tk.StringVar(value="Filma")
+izvelne_tips = tk.OptionMenu(ievades_ramis, tips_var, "Filma", "Spēle")
+izvelne_tips.config(width=27, font=("Segoe UI", 10), bg="#f8fafc", relief=tk.SOLID, bd=1, highlightthickness=0)
+izvelne_tips.grid(row=1, column=1, pady=5, padx=(10, 0), sticky="w")
 
-tk.Label(ievades_ramis, text="Vērtējums (0-10):", font=("Segoe UI", 10), bg="#ffffff", fg="#334155").grid(row=3, column=0, sticky="w", pady=5)  # Izveido uzrakstu "Vērtējums:" 3. rindā
-ievade_vertejums = tk.Entry(ievades_ramis, width=32, font=("Segoe UI", 10), bg="#f8fafc", relief=tk.SOLID, bd=1)  # Izveido ievades lauku vērtējumam
-ievade_vertejums.grid(row=3, column=1, pady=5, padx=(10, 0))  # Novieto vērtējuma lauku 3. rindā
+u2 = tk.Label(ievades_ramis, text="Žanrs:", font=("Segoe UI", 10), bg="#ffffff", fg="#334155")
+u2.grid(row=2, column=0, sticky="w", pady=5)
+ievades_uzraksti.append(u2)
+ievade_zanrs = tk.Entry(ievades_ramis, width=32, font=("Segoe UI", 10), bg="#f8fafc", relief=tk.SOLID, bd=1)
+ievade_zanrs.grid(row=2, column=1, pady=5, padx=(10, 0))
 
-tk.Label(ievades_ramis, text="Statuss:", font=("Segoe UI", 10), bg="#ffffff", fg="#334155").grid(row=4, column=0, sticky="w", pady=5)  # Izveido uzrakstu "Statuss:" 4. rindā
-statuss_var = tk.StringVar(value="Plānots")  # Izveido mainīgo statusa izvēlnei ar sākuma vērtību "Plānots"
-izvelne_statuss = tk.OptionMenu(ievades_ramis, statuss_var, "Plānots", "Pabeigts")  # Izveido nolaižamo izvēlni (OptionMenu) statusam
-izvelne_statuss.config(width=27, font=("Segoe UI", 10), bg="#f8fafc", relief=tk.SOLID, bd=1, highlightthickness=0)  # Noformē statusa izvēlnes izskatu
-izvelne_statuss.grid(row=4, column=1, pady=5, padx=(10, 0), sticky="w")  # Novieto statusa izvēlni 4. rindā
+u3 = tk.Label(ievades_ramis, text="Vērtējums (0-10):", font=("Segoe UI", 10), bg="#ffffff", fg="#334155")
+u3.grid(row=3, column=0, sticky="w", pady=5)
+ievades_uzraksti.append(u3)
+ievade_vertejums = tk.Entry(ievades_ramis, width=32, font=("Segoe UI", 10), bg="#f8fafc", relief=tk.SOLID, bd=1)
+ievade_vertejums.grid(row=3, column=1, pady=5, padx=(10, 0))
+
+u4 = tk.Label(ievades_ramis, text="Statuss:", font=("Segoe UI", 10), bg="#ffffff", fg="#334155")
+u4.grid(row=4, column=0, sticky="w", pady=5)
+ievades_uzraksti.append(u4)
+statuss_var = tk.StringVar(value="Plānots")
+izvelne_statuss = tk.OptionMenu(ievades_ramis, statuss_var, "Plānots", "Pabeigts")
+izvelne_statuss.config(width=27, font=("Segoe UI", 10), bg="#f8fafc", relief=tk.SOLID, bd=1, highlightthickness=0)
+izvelne_statuss.grid(row=4, column=1, pady=5, padx=(10, 0), sticky="w")
 
 poga_pievienot = tk.Button(logs, text="➕ Pievienot katalogam", command=pievienot_ierakstu, font=("Segoe UI", 11, "bold"), bg="#10b981", fg="white", activebackground="#059669", relief=tk.FLAT, padx=20, pady=8, cursor="hand2")  # Izveido zaļu pievienošanas pogu
 poga_pievienot.pack(pady=15)  # Novieto pievienošanas pogu loga apakšā
